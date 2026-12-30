@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บันทึกการเทรด</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101722;--panel:#182233;--line:#2c3a52;--ink:#e8edf5;--mute:#8d9ab0;--win:#35c98a;--loss:#f0616d;--act:#5b9dff;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans Thai",sans-serif;font-variant-numeric:tabular-nums;padding:14px;max-width:1100px;margin:auto}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;width:100%}
+button{width:auto;cursor:pointer;background:var(--panel)}
+button.main{background:var(--act);border-color:var(--act);color:#071225;font-weight:700}
+:focus-visible{outline:2px solid var(--act)}
+header,.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:19px;margin-right:auto}h2{font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.cal>*{min-height:74px;padding:5px;border-radius:5px;background:var(--panel);border:1px solid transparent;text-align:left;width:100%;overflow:hidden;font-size:13px}
+.cal>.head{min-height:0;background:none;color:var(--mute);text-align:center}
+.cal .win{background:#163d33}.cal .loss{background:#44222d}.cal .sel{border-color:var(--act)}
+.cal .week{border-color:var(--line)}
+.cal b,.cal small{display:block}small{color:var(--mute)}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.trade{display:block;width:100%;text-align:left;margin-top:8px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+label{display:block;font-size:13px;color:var(--mute)}label>*{margin-top:3px;color:var(--ink)}
+.wide{grid-column:1/-1}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(760px,96vw);padding:16px}
+dialog::backdrop{background:#000a}
+iframe{width:100%;aspect-ratio:16/9;border:0;margin-top:8px}
+#login{max-width:320px;margin:15vh auto;display:grid;gap:10px}
+#msg{color:var(--loss);white-space:pre-wrap}
+[hidden]{display:none!important}
+@media(max-width:600px){body{padding:6px}.cal>*{font-size:9px;padding:2px;min-height:58px}}
+</style>
+</head>
+<body>
+<p id="msg" role="alert"></p>
+<div id="login" hidden>
+  <h1>บันทึกการเทรด</h1>
+  <input id="email" type="email" placeholder="อีเมล" autocomplete="username">
+  <input id="pass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+  <button class="main" id="signin">เข้าสู่ระบบ</button>
+</div>
+<main id="app" hidden>
+  <header><h1>บันทึกการเทรด</h1>
+    <button class="main" id="add">เพิ่มเทรด</button>
+    <button id="backup">สำรองข้อมูล</button>
+    <button id="signout">ออกจากระบบ</button>
+  </header>
+  <div class="bar"><button id="prev" aria-label="เดือนก่อน">‹</button><h2 id="month"></h2><button id="next" aria-label="เดือนถัดไป">›</button><span id="total"></span></div>
+  <div class="cal" id="cal"></div>
+  <section id="day" style="margin-top:16px"></section>
+</main>
+<dialog id="dlg">
+  <h2 id="ftitle"></h2>
+  <form id="f">
+    <label>วันที่<input type="date" name="date" required></label>
+    <label>สินค้า<select name="symbol"><option>MNQ</option><option>NQ</option><option>MES</option><option>ES</option><option>อื่น ๆ</option></select></label>
+    <label>มูลค่าต่อ 1 จุด ($)<input type="number" step="any" min="0" name="pv" required></label>
+    <label>ฝั่ง<select name="side"><option>Long</option><option>Short</option></select></label>
+    <label>จำนวนคอนแทรก / lot<input type="number" step="any" min="0" name="qty" required></label>
+    <label>ราคาเข้า<input type="number" step="any" name="entry" required></label>
+    <label>ราคา SL<input type="number" step="any" name="sl" required></label>
+    <label>ราคาออก<input type="number" step="any" name="exit" required></label>
+    <label>ค่าคอมรวม ($)<input type="number" step="any" min="0" name="fee" value="0"></label>
+    <label>ระดับอ้างอิง<select name="level"><option>VAH</option><option>VAL</option><option>อื่น ๆ</option></select></label>
+    <label>ทำตามแผนไหม<select name="follow"><option>ตามแผน</option><option>ไม่ตามแผน</option></select></label>
+    <label class="wide">แผนก่อนตลาดเปิด<textarea name="plan" rows="3"></textarea></label>
+    <label class="wide">สภาพตลาดระหว่างเทรด<textarea name="market" rows="3"></textarea></label>
+    <label class="wide">สิ่งที่เจอและการตัดสินใจ<textarea name="decision" rows="3"></textarea></label>
+    <label class="wide">สภาพจิตใจ<textarea name="mind" rows="2"></textarea></label>
+    <label class="wide">เหตุผลที่เข้า<textarea name="why" rows="3"></textarea></label>
+    <label class="wide">เหตุผลที่วาง SL<textarea name="whysl" rows="2"></textarea></label>
+    <label class="wide">ลิงก์คลิป (YouTube หรือ Google Drive)<input type="url" name="clip" placeholder="https://"></label>
+    <div class="wide" id="video"></div>
+    <div class="wide bar"><button class="main" id="save">บันทึก</button><button type="button" id="close">ปิด</button><button type="button" id="del">ลบเทรดนี้</button></div>
+    <p class="wide neg" id="ferr" role="alert"></p>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ใส่ค่าจากโปรเจกต์ Supabase ของคุณ (ห้ามใช้คีย์ service_role หรือ secret)
+const SUPABASE_URL = "https://ambuskmxrzsziasdyuao.supabase.co";
+const SUPABASE_KEY = "sb_publishable_P4I6L05-5REWqE7qYN1oug_bsQS13yS";
+
+const $ = id => document.getElementById(id), f = $("f");
+const PV = {MNQ:2, NQ:20, MES:5, ES:50};
+let db, trades = [], view = new Date(), selected = iso(new Date()), editing = null;
+
+function iso(d){return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#"+c.charCodeAt(0)+";");
+const money = n => (n>0?"+":n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const cls = n => n>0?"pos":n<0?"neg":"";
+const sum = a => a.reduce((s,t)=>s+net(t),0);
+const points = t => (t.exit-t.entry)*(t.side==="Long"?1:-1);
+const net = t => points(t)*t.pv*t.qty-(+t.fee||0);
+const rr = t => { const risk = Math.abs(t.entry-t.sl); return risk ? (points(t)/risk).toFixed(2)+"R" : "-"; };
+
+async function load(){
+  let all = [];
+  for(let from=0;;from+=1000){
+    const {data,error} = await db.from("trades").select("*").order("trade_date").order("id").range(from,from+999);
+    if(error) return $("msg").textContent = "โหลดข้อมูลไม่ได้: "+error.message;
+    all = all.concat(data);
+    if(data.length<1000) break;
+  }
+  trades = all.map(r => ({...r.data, id:r.id, date:r.trade_date}));
+  $("msg").textContent = "";
+  draw();
+}
+
+function draw(){
+  const y = view.getFullYear(), m = view.getMonth();
+  $("month").textContent = view.toLocaleDateString("th-TH",{month:"long",year:"numeric"});
+  const inMonth = trades.filter(t => t.date.startsWith(iso(new Date(y,m,1)).slice(0,7)));
+  $("total").innerHTML = `<span class="${cls(sum(inMonth))}">${money(sum(inMonth))}</span> · ${inMonth.length} เทรด`;
+  let html = ["จ","อ","พ","พฤ","ศ","ส","อา","รวมสัปดาห์"].map(d=>`<div class="head">${d}</div>`).join("");
+  const d = new Date(y,m,1 - (new Date(y,m,1).getDay()+6)%7);
+  do{
+    let week = [];
+    for(let i=0;i<7;i++, d.setDate(d.getDate()+1)){
+      if(d.getMonth()!==m){ html += "<div></div>"; continue; }
+      const key = iso(d), list = trades.filter(t=>t.date===key), n = sum(list);
+      week = week.concat(list);
+      html += `<button data-day="${key}" class="${n>0?"win":n<0?"loss":""} ${key===selected?"sel":""}">${d.getDate()}${list.length?`<b class="${cls(n)}">${money(n)}</b><small>${list.length} เทรด</small>`:""}</button>`;
+    }
+    html += `<div class="week"><b class="${cls(sum(week))}">${money(sum(week))}</b><small>${week.length} เทรด</small></div>`;
+  }while(d.getMonth()===m);
+  $("cal").innerHTML = html;
+  const list = trades.filter(t=>t.date===selected);
+  $("day").innerHTML = `<h2>วันที่ ${selected}</h2>` + (list.map(t =>
+    `<button class="trade" data-id="${t.id}">${esc(t.symbol)} ${esc(t.side)} × ${esc(t.qty)} <b class="${cls(net(t))}">${money(net(t))}</b> (${rr(t)}) <small>${esc(t.level)}, ${esc(t.follow)}</small></button>`
+  ).join("") || "<small>ยังไม่มีเทรดในวันนี้ กด “เพิ่มเทรด” เพื่อเริ่มจด</small>");
+}
+
+function showVideo(url){
+  const id = (url.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/)([\w-]{11})/)||[])[1];
+  $("video").innerHTML = id ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen title="คลิปเทรด"></iframe>`
+    : /^https:\/\//.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--act)">เปิดคลิป</a>` : "";
+}
+
+function open(t){
+  editing = t; f.reset(); $("ferr").textContent = "";
+  $("ftitle").textContent = t ? "แก้ไขเทรด" : "เพิ่มเทรด";
+  if(t) for(const el of f.elements){ if(el.name && t[el.name]!==undefined) el.value = t[el.name]; }
+  else { f.date.value = selected; f.pv.value = PV.MNQ; }
+  $("del").hidden = !t;
+  showVideo(f.clip.value);
+  $("dlg").showModal();
+}
+
+f.symbol.onchange = () => f.pv.value = PV[f.symbol.value] || "";
+f.clip.onchange = () => showVideo(f.clip.value);
+f.onsubmit = async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(f)), trade_date = data.date;
+  delete data.date;
+  for(const k of ["pv","qty","entry","sl","exit","fee"]) data[k] = +data[k];
+  $("save").disabled = true;
+  const row = {trade_date, data};
+  const {error} = editing ? await db.from("trades").update(row).eq("id",editing.id) : await db.from("trades").insert(row);
+  $("save").disabled = false;
+  if(error) return $("ferr").textContent = "บันทึกไม่สำเร็จ: "+error.message;
+  selected = trade_date; view = new Date(trade_date+"T12:00"); view.setDate(1);
+  $("dlg").close(); load();
+};
+$("del").onclick = async () => {
+  if(!confirm("ลบเทรดนี้ถาวร?")) return;
+  const {error} = await db.from("trades").delete().eq("id",editing.id);
+  if(error) return $("ferr").textContent = "ลบไม่สำเร็จ: "+error.message;
+  $("dlg").close(); load();
+};
+$("close").onclick = () => $("dlg").close();
+$("dlg").onclose = () => $("video").innerHTML = "";
+$("add").onclick = () => open(null);
+$("cal").onclick = e => { const b = e.target.closest("[data-day]"); if(b){ selected = b.dataset.day; draw(); } };
+$("day").onclick = e => { const b = e.target.closest("[data-id]"); if(b) open(trades.find(t=>String(t.id)===b.dataset.id)); };
+for(const [id,step] of [["prev",-1],["next",1]]) $(id).onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+step, 1); draw(); };
+$("backup").onclick = async () => {
+  await load();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(trades,null,2)],{type:"application/json"}));
+  a.download = `trade-journal-${iso(new Date())}.json`;
+  a.click();
+};
+
+if(!SUPABASE_URL.startsWith("https://")){
+  $("msg").textContent = "ยังไม่ได้ตั้งค่า: เปิด index.html แล้วใส่ SUPABASE_URL และ SUPABASE_KEY";
+}else{
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const show = session => { $("login").hidden = !!session; $("app").hidden = !session; if(session) load(); else { trades = []; $("dlg").close(); } };
+  db.auth.getSession().then(({data}) => show(data.session));
+  db.auth.onAuthStateChange((event) => { if(event==="SIGNED_OUT") show(null); });
+  $("signin").onclick = async () => {
+    const {data,error} = await db.auth.signInWithPassword({email:$("email").value, password:$("pass").value});
+    if(error) return $("msg").textContent = "เข้าสู่ระบบไม่ได้: "+error.message;
+    $("pass").value = ""; $("msg").textContent = ""; show(data.session);
+  };
+  $("signout").onclick = () => db.auth.signOut();
+}
+</script>
+</body>
+</html>
