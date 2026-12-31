@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>บันทึกการเทรด</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600&family=Trirong:wght@300;400;500&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0c0c0d">
+<style>
+:root{--bg:#0c0c0d;--panel:#141415;--raise:#1b1b1d;--line:#28282b;--line2:#404045;--ink:#ededea;--mute:#9d9d98;--win:#93c9a8;--loss:#de9696;
+--sans:"Anuphan",sans-serif;--serif:"Trirong",serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;padding:32px 24px 64px;max-width:1100px;margin:auto}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+input,select,textarea{transition:border-color .2s}
+input:hover,select:hover,textarea:hover{border-color:var(--line2)}
+button{width:auto;cursor:pointer;background:transparent;font-weight:400;padding:8px 18px;transition:background-color .2s,border-color .2s,transform .1s}
+button:hover{border-color:var(--line2);background:var(--raise)}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.5;cursor:wait}
+button.main{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+button.main:hover{background:#fff;border-color:#fff}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+header,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:28px}
+h1,h2{font-family:var(--serif);font-weight:400;line-height:1.6}
+h1{font-size:26px;margin-right:auto}h2{font-size:19px}
+.bar{margin-bottom:16px}
+#month{min-width:11em;text-align:center}
+#prev,#next{width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+.stats{display:grid;grid-template-columns:1.7fr 1fr 1fr;gap:12px;margin-bottom:28px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 22px;min-width:0}
+.stat>span{display:block;color:var(--mute);font-size:15px}
+.stat strong{display:block;font:300 28px/1.5 var(--serif);overflow-wrap:anywhere}
+.stat small{display:block}
+.hero{grid-row:span 2;display:flex;flex-direction:column;justify-content:center;padding:28px 30px;background:linear-gradient(150deg,#202023,var(--panel) 65%);border-color:var(--line2)}
+.hero strong{font-size:clamp(36px,6vw,58px);line-height:1.35;margin:6px 0 4px}
+.rate{grid-column:span 2}
+.meter{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 8px}
+.meter i{display:block;height:100%;background:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.cal>*{min-height:86px;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);text-align:left;width:100%;overflow:hidden;font-size:14px;line-height:1.55}
+.cal>div:empty{background:none;border-color:transparent}
+.cal>.head{min-height:0;background:none;border:0;color:var(--mute);text-align:center;padding:4px 0}
+.cal button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start}
+.cal button b{margin-top:auto}
+.cal .win{background:#142019;border-color:#2b4235}.cal .loss{background:#231718;border-color:#4a2f31}
+.cal .sel,.cal .sel:hover{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.cal .week{background:none;border-style:dashed}
+b{font-weight:500}.cal b,.cal small{display:block}small{color:var(--mute);font-size:14px}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+#day{margin-top:32px;border-top:1px solid var(--line);padding-top:20px}
+#day h2{margin-bottom:6px}
+.trade{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;margin-top:10px;padding:14px 18px;background:var(--panel);border-radius:12px}
+.trade>span{min-width:0}.trade small{display:block}
+.trade>span:last-child{text-align:right}
+.trade b{font-size:18px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:14px}
+label{display:block;font-size:14px;color:var(--mute)}label>*{display:block;margin-top:4px;color:var(--ink);font-size:16px}
+.wide{grid-column:1/-1}
+.wide.bar{margin:6px 0 0}
+#del{margin-left:auto;color:var(--loss)}
+dialog{margin:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:18px;width:min(760px,96vw);padding:28px}
+dialog::backdrop{background:#000c;backdrop-filter:blur(4px)}
+#files img,#files video{max-width:100%;display:block;border-radius:8px;margin-top:8px}
+#files button{margin-top:8px}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:8px;margin-top:8px}
+#login{max-width:380px;margin:14vh auto;display:grid;gap:14px;padding:36px 30px;background:var(--panel);border:1px solid var(--line);border-radius:18px;text-align:center}
+#login h1{margin:0 0 10px}
+#msg{color:var(--loss);white-space:pre-wrap;text-align:center}
+#msg:empty{display:none}
+[hidden]{display:none!important}
+img,video,iframe,embed,object{max-width:100%}
+img,video{height:auto}
+#menu{display:contents}
+#menubtn,.short,#weeks,#x,#morebtn{display:none}
+@media(prefers-reduced-motion:no-preference){
+  #stats,#login{animation:rise .5s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}}
+}
+/* phones, portrait and landscape */
+@media(max-width:600px),(pointer:coarse) and (max-height:500px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{padding:8px 2px calc(96px + env(safe-area-inset-bottom));overflow-wrap:break-word}
+  label,small{font-size:16px}
+  input,select,textarea,button{min-width:44px;min-height:44px}
+  textarea{resize:vertical}
+  input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0}
+  .full{display:none!important}
+  .short{display:inline!important}
+  header,.bar,#day,#msg,.stats,#weeks{margin-inline:8px}
+
+  header{margin-bottom:8px;padding-bottom:8px}
+  h1{font-size:20px}
+  #menubtn{display:block}
+  #menu{display:none;flex-basis:100%;flex-direction:column;gap:8px}
+  header.open #menu{display:flex}
+  #menu button{width:100%}
+  /* ปุ่มเพิ่มเทรดลอยอยู่ล่างจอ กดด้วยนิ้วโป้งได้ตลอด */
+  #add{position:fixed;z-index:5;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));width:auto;min-height:54px;border-radius:14px;font-size:18px;box-shadow:0 8px 30px #000d}
+
+  .bar{justify-content:space-between;margin-bottom:8px}
+  #month{min-width:0;flex:1}
+
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+  .stat{padding:8px;border-radius:12px;text-align:center}
+  .stat>span{font-size:16px}
+  .stat strong{font-size:18px;white-space:nowrap}
+  .stat small,.meter{display:none}
+  .hero{grid-column:1/-1;grid-row:auto;padding:12px}
+  .hero strong{font-size:36px;white-space:normal;margin:0}
+  .hero small{display:block}
+  .rate{grid-column:auto}
+
+  .cal{grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+  .cal>*{min-width:0;min-height:50px;padding:3px 0;border-radius:10px;border-color:transparent;text-align:center;font-size:16px}
+  .cal button{align-items:center}
+  .cal>.head{min-height:0;font-size:14px}
+  .cal>.head:nth-child(8),.cal>.week{display:none}
+  .cal b{font-size:12px;white-space:nowrap;margin-top:0}
+  .cal button small{display:none}
+
+  #weeks{display:block;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:0 14px}
+  #weeks summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;color:var(--mute)}
+  #weeks summary::after{content:"▾"}
+  #weeks[open] summary::after{content:"▴"}
+  #weeks p{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  #day{margin-top:16px;padding-top:12px}
+  .trade{padding:12px 14px}
+
+  /* ฟอร์มเต็มจอ หัวและปุ่มบันทึกอยู่กับที่ */
+  dialog{margin:0;width:100%;max-width:100%;height:100%;height:100dvh;max-height:100%;max-height:100dvh;border:0;border-radius:0;padding:0;overscroll-behavior:contain}
+  .dhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  #x{display:block;padding:0;font-size:24px;border-radius:50%}
+  form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:0 14px;margin-top:12px}
+  form>*{min-width:0}
+  form>label{display:flex;flex-direction:column;justify-content:flex-end;line-height:1.45}
+  label:has([name=date]){grid-column:1/-1}
+  form:not(.open)>.note{display:none}
+  #morebtn{display:block;width:100%}
+  .wide.bar{position:sticky;bottom:0;flex-wrap:nowrap;margin:4px -14px 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
+  #save{flex:1}
+  #close{display:none}
+  #del{margin:0}
+  #ferr:empty{display:none}
+  #video a{display:inline-flex;align-items:center;min-height:44px}
+}
+@media(pointer:coarse) and (max-height:500px){
+  #add{left:auto;min-width:180px}
+}
+@media(max-width:600px),(pointer:coarse) and (max-height:500px){
+  form input,form select{scroll-margin:80px 0 90px}
+}
+</style>
+</head>
+<body>
+<p id="msg" role="alert"></p>
+<div id="login" hidden>
+  <h1>บันทึกการเทรด</h1>
+  <input id="email" type="email" placeholder="อีเมล" autocomplete="username">
+  <input id="pass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password">
+  <button class="main" id="signin">เข้าสู่ระบบ</button>
+</div>
+<main id="app" hidden>
+  <header><h1>บันทึกการเทรด</h1>
+    <button type="button" id="menubtn" aria-expanded="false" aria-controls="menu">☰ เมนู</button>
+    <button class="main" id="add">เพิ่มเทรด</button>
+    <nav id="menu">
+      <button id="backup">สำรองข้อมูล</button>
+      <button id="signout">ออกจากระบบ</button>
+    </nav>
+  </header>
+  <div class="bar"><button id="prev" aria-label="เดือนก่อน">‹</button><h2 id="month"></h2><button id="next" aria-label="เดือนถัดไป">›</button></div>
+  <section class="stats" id="stats" aria-label="สรุปผลเดือนนี้"></section>
+  <div class="cal" id="cal"></div>
+  <details id="weeks"><summary>สรุปรายสัปดาห์</summary><div id="weeklist"></div></details>
+  <section id="day"></section>
+</main>
+<dialog id="dlg">
+  <div class="dhead"><h2 id="ftitle"></h2><button type="button" id="x" aria-label="ปิด">×</button></div>
+  <form id="f">
+    <label>วันที่<input type="date" name="date" required></label>
+    <label>สินค้า<select name="symbol"><option>MNQ</option><option>NQ</option><option>MES</option><option>ES</option><option>อื่น ๆ</option></select></label>
+    <label>มูลค่าต่อ 1 จุด ($)<input type="number" inputmode="decimal" step="any" min="0.01" name="pv" required></label>
+    <label>ฝั่ง<select name="side"><option>Long</option><option>Short</option></select></label>
+    <label>จำนวนคอนแทรก / lot<input type="number" inputmode="decimal" step="any" min="0" name="qty" required></label>
+    <label>ราคาเข้า<input type="number" inputmode="decimal" step="any" name="entry" required></label>
+    <label>ราคา SL<input type="number" inputmode="decimal" step="any" name="sl" required></label>
+    <label>ราคาออก<input type="number" inputmode="decimal" step="any" name="exit" required></label>
+    <label>ค่าคอมรวม ($)<input type="number" inputmode="decimal" step="any" min="0" name="fee" value="0"></label>
+    <label>ระดับอ้างอิง<select name="level"><option>VAH</option><option>VAL</option><option>อื่น ๆ</option></select></label>
+    <label>ทำตามแผนไหม<select name="follow"><option>ตามแผน</option><option>ไม่ตามแผน</option></select></label>
+    <button type="button" id="morebtn" class="wide" aria-expanded="false"></button>
+    <label class="wide note">แผนก่อนตลาดเปิด<textarea name="plan" rows="3"></textarea></label>
+    <label class="wide note">สภาพตลาดระหว่างเทรด<textarea name="market" rows="3"></textarea></label>
+    <label class="wide note">สิ่งที่เจอและการตัดสินใจ<textarea name="decision" rows="3"></textarea></label>
+    <label class="wide note">สภาพจิตใจ<textarea name="mind" rows="2"></textarea></label>
+    <label class="wide note">เหตุผลที่เข้า<textarea name="why" rows="3"></textarea></label>
+    <label class="wide note">เหตุผลที่วาง SL<textarea name="whysl" rows="2"></textarea></label>
+    <label class="wide">รูปหรือคลิป (<span class="full">เลือกไฟล์ หรือกด Ctrl+V วางรูป, </span>ไฟล์ละไม่เกิน 50 MB)<input type="file" id="pick" accept="image/*,video/*" multiple></label>
+    <div class="wide" id="files"></div>
+    <label class="wide">ลิงก์คลิป (YouTube หรือ Google Drive)<input type="url" name="clip" placeholder="https://"></label>
+    <div class="wide" id="video"></div>
+    <p class="wide neg" id="ferr" role="alert"></p>
+    <div class="wide bar"><button class="main" id="save">บันทึก</button><button type="button" id="close">ปิด</button><button type="button" id="del">ลบเทรดนี้</button></div>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ใส่ค่าจากโปรเจกต์ Supabase ของคุณ (ห้ามใช้คีย์ service_role หรือ secret)
+const SUPABASE_URL = "https://ambuskmxrzsziasdyuao.supabase.co";
+const SUPABASE_KEY = "sb_publishable_P4I6L05-5REWqE7qYN1oug_bsQS13yS";
+
+const $ = id => document.getElementById(id), f = $("f");
+const PV = {MNQ:2, NQ:20, MES:5, ES:50};
+let db, trades = [], view = new Date(), selected = iso(new Date()), editing = null;
+
+function iso(d){return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+const esc = s => String(s).replace(/[&<>"']/g, c => "&#"+c.charCodeAt(0)+";");
+const money = n => (n>0?"+":n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const cls = n => n>0?"pos":n<0?"neg":"";
+// ยอดเงินในปฏิทิน: แบบเต็มสำหรับจอใหญ่ แบบย่อ (เช่น +1.2K) สำหรับมือถือ
+const calMoney = n => `<span class="full">${money(n)}</span><span class="short">${(n>0?"+":n<0?"-":"")+Math.abs(n).toLocaleString("en-US",{notation:"compact",maximumFractionDigits:1})}</span>`;
+const sum = a => a.reduce((s,t)=>s+net(t),0);
+const points = t => (t.exit-t.entry)*(t.side==="Long"?1:-1);
+const net = t => points(t)*t.pv*t.qty-(+t.fee||0);
+const rr = t => { const risk = Math.abs(t.entry-t.sl); return risk ? (points(t)/risk).toFixed(2)+"R" : "-"; };
+
+async function load(){
+  let all = [];
+  for(let from=0;;from+=1000){
+    const {data,error} = await db.from("trades").select("*").order("trade_date").order("id").range(from,from+999);
+    if(error) return $("msg").textContent = "โหลดข้อมูลไม่ได้: "+error.message;
+    all = all.concat(data);
+    if(data.length<1000) break;
+  }
+  trades = all.map(r => ({...r.data, id:r.id, date:r.trade_date}));
+  $("msg").textContent = "";
+  draw();
+}
+
+function draw(){
+  const y = view.getFullYear(), m = view.getMonth();
+  $("month").textContent = view.toLocaleDateString("th-TH",{month:"long",year:"numeric"});
+  const inMonth = trades.filter(t => t.date.startsWith(iso(new Date(y,m,1)).slice(0,7)));
+  drawStats(inMonth);
+  let html = ["จ","อ","พ","พฤ","ศ","ส","อา","รวมสัปดาห์"].map(d=>`<div class="head">${d}</div>`).join("");
+  const d = new Date(y,m,1 - (new Date(y,m,1).getDay()+6)%7), weeks = [];
+  do{
+    let week = [];
+    for(let i=0;i<7;i++, d.setDate(d.getDate()+1)){
+      if(d.getMonth()!==m){ html += "<div></div>"; continue; }
+      const key = iso(d), list = trades.filter(t=>t.date===key), n = sum(list);
+      week = week.concat(list);
+      html += `<button data-day="${key}" class="${n>0?"win":n<0?"loss":""} ${key===selected?"sel":""}">${d.getDate()}${list.length?`<b class="${cls(n)}">${calMoney(n)}</b><small>${list.length} เทรด</small>`:""}</button>`;
+    }
+    weeks.push(week);
+    html += `<div class="week"><b class="${cls(sum(week))}">${calMoney(sum(week))}</b><small>${week.length} เทรด</small></div>`;
+  }while(d.getMonth()===m);
+  $("cal").innerHTML = html;
+  $("weeklist").innerHTML = weeks.map((w,i)=>`<p><span>สัปดาห์ที่ ${i+1} <small>(${w.length} เทรด)</small></span><b class="${cls(sum(w))}">${money(sum(w))}</b></p>`).join("");
+  const list = trades.filter(t=>t.date===selected);
+  $("day").innerHTML = `<h2>วันที่ ${selected}</h2>` + (list.map(t =>
+    `<button class="trade" data-id="${t.id}"><span>${esc(t.symbol)} ${esc(t.side)} × ${esc(t.qty)}<small>${esc(t.level)}, ${esc(t.follow)}</small></span><span><b class="${cls(net(t))}">${money(net(t))}</b><small>${rr(t)}</small></span></button>`
+  ).join("") || "<small>ยังไม่มีเทรดในวันนี้ กด “เพิ่มเทรด” เพื่อเริ่มจด</small>");
+}
+
+// สรุปผลของเดือนที่กำลังดู: วินเรทนับเทรดที่กำไรสุทธิเป็นบวก จากเทรดทั้งหมด
+function drawStats(list){
+  const wins = list.filter(t=>net(t)>0), losses = list.filter(t=>net(t)<0);
+  const profit = sum(wins), loss = sum(losses), total = sum(list);
+  // บนมือถือใช้ตัวเลขแบบย่อเพื่อให้สามการ์ดอยู่แถวเดียว
+  const fit = n => `<span class="full">${money(n)}</span><span class="short">${(n>0?"+":n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{notation:"compact",maximumFractionDigits:1})}</span>`;
+  const count = `ชนะ ${wins.length} · แพ้ ${losses.length}`;
+  const rate = list.length ? wins.length/list.length*100 : 0, even = list.length-wins.length-losses.length;
+  $("stats").innerHTML = `
+    <div class="stat hero"><span>เงินรวมเดือนนี้ (กำไรหลังหักขาดทุน)</span><strong class="${cls(total)}">${money(total)}</strong><small>${list.length ? `<span class="full">กำไร ${money(profit)} หักขาดทุน ${money(loss)}</span><span class="short">${count} · ${list.length} เทรด</span>` : "ยังไม่มีเทรดในเดือนนี้"}</small></div>
+    <div class="stat rate"><span>วินเรท</span><strong>${list.length ? rate.toFixed(1)+"%" : "–"}</strong><div class="meter"><i style="width:${rate}%"></i></div><small>ชนะ ${wins.length} · แพ้ ${losses.length}${even?` · เสมอ ${even}`:""} · รวม ${list.length} เทรด</small></div>
+    <div class="stat"><span>กำไร<span class="full">ทั้งหมด</span></span><strong class="${cls(profit)}">${fit(profit)}</strong><small>${wins.length} เทรด</small></div>
+    <div class="stat"><span>ขาดทุน<span class="full">ทั้งหมด</span></span><strong class="${cls(loss)}">${fit(loss)}</strong><small>${losses.length} เทรด</small></div>`;
+}
+
+function showVideo(url){
+  const id = (url.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/)([\w-]{11})/)||[])[1];
+  $("video").innerHTML = id ? `<iframe src="https://www.youtube-nocookie.com/embed/${id}" allowfullscreen title="คลิปเทรด"></iframe>`
+    : /^https:\/\//.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener" style="color:var(--ink)">เปิดคลิป</a>` : "";
+}
+
+let kept = [], added = [], removed = [];
+async function showFiles(){
+  const all = [...kept, ...added];
+  let urls = [];
+  if(kept.length){ const {data} = await db.storage.from("media").createSignedUrls(kept.map(x=>x.path), 3600); urls = (data||[]).map(x=>x.signedUrl); }
+  $("files").innerHTML = all.map((x,i)=>{
+    const url = i<kept.length ? urls[i] : x.url;
+    const media = x.type.startsWith("video") ? `<video controls src="${esc(url)}"></video>` : `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(x.name)}"></a>`;
+    return `${media}<button type="button" data-i="${i}">เอาไฟล์นี้ออก</button>`;
+  }).join("");
+}
+function addFiles(list){
+  for(const file of list){
+    if(file.size > 50*1024*1024){ $("ferr").textContent = file.name+" ใหญ่เกิน 50 MB ให้ใช้ลิงก์คลิปแทน"; continue; }
+    added.push({file, name:file.name, type:file.type, url:URL.createObjectURL(file)});
+  }
+  showFiles();
+}
+$("pick").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+$("dlg").onpaste = e => { if(e.clipboardData.files.length){ e.preventDefault(); addFiles(e.clipboardData.files); } };
+$("files").onclick = e => {
+  const b = e.target.closest("[data-i]"); if(!b) return;
+  const i = +b.dataset.i;
+  if(i<kept.length) removed.push(...kept.splice(i,1)); else added.splice(i-kept.length,1);
+  showFiles();
+};
+
+function open(t){
+  editing = t; f.reset(); $("ferr").textContent = "";
+  $("ftitle").textContent = t ? "แก้ไขเทรด" : "เพิ่มเทรด";
+  if(t) for(const el of f.elements){ if(el.name && t[el.name]!==undefined) el.value = t[el.name]; }
+  else { f.date.value = selected; f.pv.value = PV.MNQ; }
+  $("del").hidden = !t;
+  setMore(["plan","market","decision","mind","why","whysl"].some(k=>t?.[k]));
+  kept = [...(t?.files||[])]; added = []; removed = [];
+  showFiles();
+  showVideo(f.clip.value);
+  $("dlg").showModal();
+  $("dlg").scrollTop = 0;
+}
+
+f.symbol.onchange = () => f.pv.value = PV[f.symbol.value] || "";
+f.clip.onchange = () => showVideo(f.clip.value);
+f.onsubmit = async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(f)), trade_date = data.date;
+  delete data.date;
+  for(const k of ["pv","qty","entry","sl","exit","fee"]) data[k] = +data[k];
+  $("save").disabled = true;
+  const uid = (await db.auth.getSession()).data.session.user.id;
+  while(added.length){
+    const x = added[0], path = `${uid}/${crypto.randomUUID()}.${x.type.split("/")[1]||"bin"}`;
+    const {error} = await db.storage.from("media").upload(path, x.file, {contentType:x.type});
+    if(error){ $("save").disabled = false; return $("ferr").textContent = "อัปโหลดไม่สำเร็จ: "+error.message; }
+    kept.push({path, name:x.name, type:x.type}); added.shift();
+  }
+  data.files = kept;
+  const row = {trade_date, data};
+  const {error} = editing ? await db.from("trades").update(row).eq("id",editing.id) : await db.from("trades").insert(row);
+  $("save").disabled = false;
+  if(error) return $("ferr").textContent = "บันทึกไม่สำเร็จ: "+error.message;
+  if(removed.length) await db.storage.from("media").remove(removed.map(x=>x.path));
+  selected = trade_date; view = new Date(trade_date+"T12:00"); view.setDate(1);
+  $("dlg").close(); load();
+};
+$("del").onclick = async () => {
+  if(!confirm("ลบเทรดนี้ถาวร?")) return;
+  const {error} = await db.from("trades").delete().eq("id",editing.id);
+  if(error) return $("ferr").textContent = "ลบไม่สำเร็จ: "+error.message;
+  const paths = (editing.files||[]).map(x=>x.path);
+  if(paths.length) await db.storage.from("media").remove(paths);
+  $("dlg").close(); load();
+};
+$("close").onclick = $("x").onclick = () => $("dlg").close();
+function setMore(on){
+  f.classList.toggle("open", on);
+  $("morebtn").setAttribute("aria-expanded", on);
+  $("morebtn").textContent = on ? "ซ่อนบันทึกเพิ่มเติม ▴" : "เขียนบันทึกเพิ่มเติม ▾";
+}
+$("morebtn").onclick = () => setMore(!f.classList.contains("open"));
+$("dlg").onclose = () => $("video").innerHTML = "";
+$("add").onclick = () => open(null);
+const setMenu = on => { document.querySelector("header").classList.toggle("open", on); $("menubtn").setAttribute("aria-expanded", on); };
+$("menubtn").onclick = () => setMenu($("menubtn").getAttribute("aria-expanded")!=="true");
+document.addEventListener("click", e => { if(!e.target.closest("#menubtn")) setMenu(false); });
+document.addEventListener("keydown", e => { if(e.key==="Escape") setMenu(false); });
+$("cal").onclick = e => { const b = e.target.closest("[data-day]"); if(b){ selected = b.dataset.day; draw(); } };
+$("day").onclick = e => { const b = e.target.closest("[data-id]"); if(b) open(trades.find(t=>String(t.id)===b.dataset.id)); };
+for(const [id,step] of [["prev",-1],["next",1]]) $(id).onclick = () => { view = new Date(view.getFullYear(), view.getMonth()+step, 1); draw(); };
+$("backup").onclick = async () => {
+  await load();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(trades,null,2)],{type:"application/json"}));
+  a.download = `trade-journal-${iso(new Date())}.json`;
+  a.click();
+};
+
+if(!SUPABASE_URL.startsWith("https://")){
+  $("msg").textContent = "ยังไม่ได้ตั้งค่า: เปิด index.html แล้วใส่ SUPABASE_URL และ SUPABASE_KEY";
+}else{
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const show = session => { $("login").hidden = !!session; $("app").hidden = !session; if(session) load(); else { trades = []; $("dlg").close(); } };
+  db.auth.getSession().then(({data}) => show(data.session));
+  db.auth.onAuthStateChange((event) => { if(event==="SIGNED_OUT") show(null); });
+  $("signin").onclick = async () => {
+    const {data,error} = await db.auth.signInWithPassword({email:$("email").value, password:$("pass").value});
+    if(error) return $("msg").textContent = "เข้าสู่ระบบไม่ได้: "+error.message;
+    $("pass").value = ""; $("msg").textContent = ""; show(data.session);
+  };
+  $("signout").onclick = () => db.auth.signOut();
+}
+</script>
+</body>
+</html>
